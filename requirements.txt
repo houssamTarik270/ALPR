@@ -1,0 +1,5 @@
+ultralytics --> YOLO
+easyocr --> OCR
+opencv-python --> images camera
+numpy --> array
+matplotlib --> présentation image

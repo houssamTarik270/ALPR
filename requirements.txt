@@ -6,3 +6,4 @@ matplotlib
 pillow
 arabic-reshaper
 python-bidi
+flask

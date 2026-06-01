@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI System Pro - Terminal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --neon-blue: #0ea5e9; 
+            --cyber-dark: #020617; 
+            --glass-bg: rgba(15, 23, 42, 0.7); 
+            --neon-glow: 0 0 15px rgba(14, 165, 233, 0.4);
+        }
+
+        body { 
+            background-color: var(--cyber-dark); 
+            color: #f1f5f9; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+        }
+
+        /* Sidebar & Layout */
+        .sidebar { height: 100vh; width: 260px; position: fixed; background: rgba(2, 6, 23, 0.95); border-right: 1px solid rgba(14, 165, 233, 0.2); padding: 2rem 1.5rem; z-index: 1000; }
+        .main-container { margin-left: 260px; padding: 2.5rem; }
+        
+        .nav-link { 
+            color: #94a3b8; 
+            margin-bottom: 0.8rem; 
+            border-radius: 12px; 
+            transition: 0.3s; 
+            border: none; 
+            background: none; 
+            width: 100%; 
+            text-align: left;
+            padding: 0.8rem 1rem;
+        }
+
+        .nav-link.active { background: rgba(14, 165, 233, 0.1); color: var(--neon-blue); box-shadow: inset 0 0 10px rgba(14, 165, 233, 0.2); }
+
+        /* Glassmorphism Cards */
+        .glass-card { 
+            background: var(--glass-bg); 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            border-radius: 24px; 
+            padding: 2rem; 
+            margin-bottom: 1.5rem; 
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .stat-card { background: rgba(30, 41, 59, 0.5); border-radius: 20px; padding: 1.2rem; border-bottom: 4px solid var(--neon-blue); text-align: center; }
+
+        /* Result Display */
+        .plate-display { 
+            background: #fff; color: #000; padding: 15px 30px; 
+            font-weight: 900; font-size: 2rem; border-radius: 8px; 
+            border: 4px solid #333; display: inline-block;
+            letter-spacing: 3px; font-family: 'Courier New', monospace;
+        }
+
+        /* Camera Section */
+        #webcam { width: 100%; border-radius: 15px; border: 2px solid var(--neon-blue); box-shadow: var(--neon-glow); background: #000; }
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: var(--neon-blue); box-shadow: 0 0 15px var(--neon-blue);
+            animation: moveScan 2.5s infinite linear;
+        }
+        @keyframes moveScan { 0% { top: 0; } 100% { top: 100%; } }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar d-flex flex-column">
+        <div class="mb-5 text-center">
+            <h4 class="text-info fw-bold">ALPR SYSTEM </h4>
+            
+        </div>
+        <nav class="nav flex-column mb-auto">
+            <button class="nav-link active" onclick="showTab('scanner')"><i class="fas fa-microchip me-3"></i> AI Scanner</button>
+            <button class="nav-link" onclick="showTab('live')"><i class="fas fa-camera me-3"></i> Live Camera</button>
+            <button class="nav-link" onclick="showTab('history')"><i class="fas fa-database me-3"></i> History Log</button>
+            <button class="nav-link" onclick="showTab('profile')"><i class="fas fa-shield-halved me-3"></i> Security Profile</button>
+        </nav>
+        <div class="mt-auto border-top border-secondary pt-3">
+            <div class="d-flex align-items-center mb-3">
+                <div class="bg-info rounded-circle me-2" style="width:10px; height:10px"></div>
+                <small>Agent: {{ session['username'] }}</small>
+            </div>
+            <a href="/logout" class="btn btn-outline-danger w-100 btn-sm rounded-pill">LOGOUT SESSION</a>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="row mb-4">
+            <div class="col-md-4"><div class="stat-card"><small class="text-muted">TOTAL SCANNED</small><h2 class="text-info mb-0">{{ stats.total }}</h2></div></div>
+            <div class="col-md-4"><div class="stat-card"><small class="text-muted">AI ACCURACY</small><h2 class="text-success mb-0">{{ stats.accuracy }}</h2></div></div>
+            <div class="col-md-4"><div class="stat-card"><small class="text-muted">ALERTS</small><h2 class="text-danger mb-0">{{ stats.alerts }}</h2></div></div>
+        </div>
+
+        <div id="scanner" class="tab-content-item">
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="glass-card">
+                        <h5 class="mb-4 text-info"><i class="fas fa-upload me-2"></i> File Import Terminal</h5>
+                        <div class="p-4 border-2 border-dashed rounded-4 text-center" style="border: 1px dashed rgba(14, 165, 233, 0.4)">
+                            <i class="fas fa-cloud-arrow-up fa-3x mb-3 text-muted"></i>
+                            <input type="file" id="fileInput" class="form-control bg-dark border-0 text-white mb-3">
+                            <button onclick="startAnalysis('file')" class="btn btn-info w-100 py-3 fw-bold">EXECUTE SCAN</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div id="loading" class="text-center py-5" style="display:none;">
+                        <div class="spinner-border text-info mb-3"></div>
+                        <p class="text-info">Processing Intelligent Data...</p>
+                    </div>
+                    <div id="resultArea" class="glass-card" style="display:none; border-left: 5px solid var(--neon-blue);">
+                        <div class="text-center mb-4">
+                            <span class="badge bg-success mb-3">VERIFIED: PLATE RECOGNIZED</span><br>
+                            <div class="plate-display" id="recognizedPlate">---</div>
+                            <div class="text-info mt-2 small">AI Confidence: <span id="conf">99.2%</span></div>
+                        </div>
+                        <hr class="border-secondary">
+                        <div class="row mt-3">
+                            <div class="col-6 mb-3 text-muted">Owner: <span class="text-white d-block fw-bold" id="owner">---</span></div>
+                            <div class="col-6 mb-3 text-muted">Brand: <span class="text-white d-block fw-bold" id="brand">---</span></div>
+                            <div class="col-6 text-muted">Tax: <span class="badge bg-success d-block" id="tax">---</span></div>
+                            <div class="col-6 text-muted">Insurance: <span class="badge bg-info d-block" id="ins">---</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="live" class="tab-content-item" style="display:none;">
+            <div class="glass-card text-center">
+                <h4 class="mb-4 text-info"><i class="fas fa-satellite-dish me-2"></i> Live Surveillance Feed</h4>
+                <div class="mx-auto mb-4 position-relative" style="max-width: 640px;">
+                    <video id="webcam" autoplay playsinline class="rounded-4"></video>
+                    <div class="scan-line"></div>
+                    <canvas id="capture-canvas" style="display:none;"></canvas>
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    <button class="btn btn-success px-5 py-2 fw-bold" onclick="startWebcam()">OPEN CAMERA</button>
+                    <button class="btn btn-info px-5 py-2 fw-bold" onclick="takeSnapshot()">CAPTURE & ANALYZE</button>
+                    <button class="btn btn-danger px-5 py-2 fw-bold" onclick="stopWebcam()">STOP</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="history" class="tab-content-item" style="display:none;">
+            <div class="glass-card">
+                <h4 class="mb-4 text-info"><i class="fas fa-list-check me-2"></i> Incident Logs</h4>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle border-secondary">
+                        <thead class="table-dark">
+                            <tr><th>PLATE ID</th><th>TIMESTAMP</th><th>STATUS</th><th>INTELLIGENCE</th></tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            {% for h in history %}
+                            <tr>
+                                <td><span class="badge bg-light text-dark fw-bold px-3 py-2">{{ h.plate }}</span></td>
+                                <td class="small">{{ h.time }}</td>
+                                <td><span class="text-success"><i class="fas fa-check-circle me-1"></i> Verified</span></td>
+                                <td><button class="btn btn-outline-info btn-sm">View Profile</button></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="profile" class="tab-content-item" style="display:none;">
+            <div class="col-md-6 mx-auto">
+                <div class="glass-card text-center py-5">
+                    <div class="avatar-circle mx-auto mb-4" style="width:100px; height:100px; background:linear-gradient(45deg, #0ea5e9, #2563eb); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:3rem; font-weight:bold;">{{ session['username'][0].upper() }}</div>
+                    <h3>Agent {{ session['username'] }}</h3>
+                    <p class="text-info">Security Level: Authorized Personnel</p>
+                    <hr class="border-secondary my-4">
+                    <div class="text-start px-4">
+                        <p class="small text-muted mb-1">ID CARD: <span class="text-white">#00{{ session['user_id'] }}</span></p>
+                        <p class="small text-muted mb-1">STATION: <span class="text-white">Beni Mellal Central</span></p>
+                        <p class="small text-muted">TERMINAL: <span class="text-white">Active</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+
+        // دالة تبديل الأقسام
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content-item').forEach(item => item.style.display = 'none');
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            document.getElementById(tabId).style.display = 'block';
+            event.currentTarget.classList.add('active');
+        }
+
+        // دالة تحليل البيانات (الملفات أو السناب شوت)
+        async function startAnalysis(source, blob = null) {
+            const formData = new FormData();
+            
+            if (source === 'file') {
+                const fileInput = document.getElementById('fileInput');
+                if (!fileInput.files[0]) return alert("Select an image first!");
+                formData.append('image', fileInput.files[0]);
+            } else {
+                formData.append('image', blob, 'capture.jpg');
+                showTab('scanner'); // نرجع لتبويب السكرين لرؤية النتيجة
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+
+            try {
+                const response = await fetch('/upload_ajax', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('resultArea').style.display = 'block';
+                
+                // تحديث الواجهة
+                document.getElementById('recognizedPlate').innerText = data.plate;
+                document.getElementById('owner').innerText = data.owner;
+                document.getElementById('brand').innerText = data.brand;
+                document.getElementById('tax').innerText = data.tax;
+                document.getElementById('ins').innerText = data.insurance;
+                
+                // تحديث الجدول والإحصائيات
+                updateUI(data.plate);
+            } catch (e) {
+                alert("AI Engine Error");
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // دوال الكاميرا
+        async function startWebcam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                document.getElementById('webcam').srcObject = stream;
+            } catch (err) {
+                alert("Camera Access Denied!");
+            }
+        }
+
+        function stopWebcam() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                document.getElementById('webcam').srcObject = null;
+                stream = null;
+            }
+        }
+
+        function takeSnapshot() {
+            if (!stream) return alert("Camera not active!");
+            const video = document.getElementById('webcam');
+            const canvas = document.getElementById('capture-canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            canvas.toBlob((blob) => {
+                startAnalysis('camera', blob);
+            }, 'image/jpeg');
+        }
+
+        function updateUI(plate) {
+            const row = `<tr><td><span class="badge bg-light text-dark px-3 py-2">${plate}</span></td><td class="small">Just now</td><td><span class="text-success">Verified</span></td><td><button class="btn btn-outline-info btn-sm">View Profile</button></td></tr>`;
+            document.getElementById('historyTableBody').insertAdjacentHTML('afterbegin', row);
+            
+            const total = document.querySelector(".stat-card h2");
+            total.innerText = parseInt(total.innerText) + 1;
+        }
+    </script>
+</body>
+</html>
+EST Beni Mellal Terminal

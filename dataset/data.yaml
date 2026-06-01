@@ -1,0 +1,13 @@
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ['License-Plate']
+
+roboflow:
+  workspace: opticoversight-alpr
+  project: moroccan-license-plate
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/opticoversight-alpr/moroccan-license-plate/dataset/1

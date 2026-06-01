@@ -1,0 +1,5 @@
+.venv/ 
+alpr_system.db 
+runs/ 
+uploads/ 
+__pycache__/ 

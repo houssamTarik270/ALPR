@@ -1,5 +1,8 @@
-ultralytics --> YOLO
-easyocr --> OCR
-opencv-python --> images camera
-numpy --> array
-matplotlib --> présentation image
+ultralytics
+easyocr
+opencv-python
+numpy
+matplotlib
+pillow
+arabic-reshaper
+python-bidi
